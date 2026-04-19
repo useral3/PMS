@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.example.back_end.mapper.StatisticsMapper">
+
+    <resultMap id="DailyStatDTOMap" type="org.example.back_end.dto.DailyStatDTO">
+        <result column="user_id" property="userId"/>
+        <result column="user_name" property="userName"/>
+        <result column="dept_name" property="deptName"/>
+        <result column="total_days" property="totalDays"/>
+        <result column="total_hours" property="totalHours"/>
+        <result column="approved_count" property="approvedCount"/>
+        <result column="rejected_count" property="rejectedCount"/>
+    </resultMap>
+
+    <resultMap id="DeptStatDTOMap" type="org.example.back_end.dto.DeptStatDTO">
+        <result column="dept_name" property="deptName"/>
+        <result column="user_count" property="userCount"/>
+        <result column="total_days" property="totalDays"/>
+        <result column="total_hours" property="totalHours"/>
+        <result column="pass_rate" property="passRate"/>
+    </resultMap>
+
+    <select id="getDailyStatByUser" resultMap="DailyStatDTOMap">
+        SELECT 
+            u.id AS user_id,
+            u.user_name,
+            u.dept_name,
+            COUNT(dr.id) AS total_days,
+            COALESCE(SUM(dr.work_hour), 0) AS total_hours,
+            SUM(CASE WHEN dr.daily_status = 'approved' THEN 1 ELSE 0 END) AS approved_count,
+            SUM(CASE WHEN dr.daily_status = 'rejected' THEN 1 ELSE 0 END) AS rejected_count
+        FROM sys_user u
+        LEFT JOIN sys_daily_report dr ON u.id = dr.user_id 
+            AND dr.daily_date BETWEEN #{startDate} AND #{endDate}
+        WHERE u.id = #{userId}
+        GROUP BY u.id, u.user_name, u.dept_name
+    </select>
+
+    <select id="getDailyStatByDept" resultMap="DeptStatDTOMap">
+        SELECT 
+            u.dept_name,
+            COUNT(DISTINCT u.id) AS user_count,
+            COUNT(dr.id) AS total_days,
+            COALESCE(SUM(dr.work_hour), 0) AS total_hours,
+            CASE 
+                WHEN COUNT(dr.id) > 0 THEN 
+                    ROUND(
+                        (SUM(CASE WHEN dr.daily_status = 'approved' THEN 1 ELSE 0 END) * 100.0) / COUNT(dr.id), 
+                        2
+                    )
+                ELSE 0 
+            END AS pass_rate
+        FROM sys_user u
+        LEFT JOIN sys_daily_report dr ON u.id = dr.user_id 
+            AND dr.daily_date BETWEEN #{startDate} AND #{endDate}
+        WHERE u.dept_name = #{deptName}
+        GROUP BY u.dept_name
+    </select>
+
+    <select id="getCompanyDailyStat" resultMap="DeptStatDTOMap">
+        SELECT 
+            u.dept_name,
+            COUNT(DISTINCT u.id) AS user_count,
+            COUNT(dr.id) AS total_days,
+            COALESCE(SUM(dr.work_hour), 0) AS total_hours,
+            CASE 
+                WHEN COUNT(dr.id) > 0 THEN 
+                    ROUND(
+                        (SUM(CASE WHEN dr.daily_status = 'approved' THEN 1 ELSE 0 END) * 100.0) / COUNT(dr.id), 
+                        2
+                    )
+                ELSE 0 
+            END AS pass_rate
+        FROM sys_user u
+        LEFT JOIN sys_daily_report dr ON u.id = dr.user_id 
+            AND dr.daily_date BETWEEN #{startDate} AND #{endDate}
+        GROUP BY u.dept_name
+        ORDER BY u.dept_name
+    </select>
+
+</mapper>

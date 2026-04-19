@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.example.back_end.mapper.DailyReportMapper">
+
+    <select id="getDailyReportsByUserAndDate" resultType="org.example.back_end.entity.DailyReport">
+        SELECT * FROM sys_daily_report
+        WHERE user_id = #{userId}
+        AND daily_date BETWEEN #{startDate} AND #{endDate}
+        ORDER BY daily_date DESC
+    </select>
+
+    <select id="getDailyReportsByDeptAndDate" resultType="org.example.back_end.entity.DailyReport">
+        SELECT dr.* FROM sys_daily_report dr
+        JOIN sys_user u ON dr.user_id = u.id
+        WHERE u.dept_name = #{deptName}
+        AND dr.daily_date BETWEEN #{startDate} AND #{endDate}
+        ORDER BY dr.daily_date DESC
+    </select>
+
+    <select id="getDailyReportsByCompanyAndDate" resultType="org.example.back_end.entity.DailyReport">
+        SELECT dr.* FROM sys_daily_report dr
+        WHERE dr.daily_date BETWEEN #{startDate} AND #{endDate}
+        ORDER BY dr.daily_date DESC
+    </select>
+
+</mapper>
